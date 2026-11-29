@@ -6,6 +6,37 @@
 import * as StellarSdk from '@stellar/stellar-sdk';
 
 /**
+ * Returns a configured StellarSdk.Server instance for the requested network.
+ *
+ * The function respects the optional `network` argument, the `REACT_APP_STELLAR_NETWORK`
+ * environment variable, and defaults to the public network (mainnet) when neither is
+ * provided. It also ensures the SDK is set to the correct network passphrase.
+ *
+ * @param {string} [network] - Desired network identifier ('testnet', 'public', 'mainnet', etc.).
+ * @returns {StellarSdk.Server} Configured Stellar server instance.
+ */
+export function getStellarServer(network) {
+    // Resolve the network name: explicit argument > env var > default to 'public'
+    const net = (network || process.env.REACT_APP_STELLAR_NETWORK || 'public').toLowerCase();
+
+    // Determine Horizon endpoint based on network
+    const horizonUrl = net === 'testnet'
+        ? 'https://horizon-testnet.stellar.org'
+        : 'https://horizon.stellar.org';
+
+    // Configure the SDK network passphrase
+    if (net === 'testnet') {
+        StellarSdk.Network.useTestNetwork();
+    } else {
+        // Treat any non‑testnet value as public/mainnet
+        StellarSdk.Network.usePublicNetwork();
+    }
+
+    // Return a new Server instance pointing at the correct Horizon
+    return new StellarSdk.Server(horizonUrl);
+}
+
+/**
  * Formats a Stellar amount to a human-readable string with fixed decimal places
  * @param {string|number} amount The amount to format
  * @param {number} [decimals=2] Number of decimal places
